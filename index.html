@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransitLine — Smart College Bus Tracking System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --ink:#17202B;
+    --indigo:#1B2A4A;
+    --indigo-deep:#101B33;
+    --amber:#F2A93B;
+    --coral:#E8546F;
+    --green:#3FA796;
+    --paper:#F7F5F0;
+    --paper-dim:#EDEAE1;
+    --line:rgba(23,32,43,0.12);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    margin:0;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px;}
+
+  /* Header */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:var(--indigo);
+    border-bottom:3px solid var(--amber);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;color:var(--paper);}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:6px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Oswald',sans-serif;font-weight:700;color:var(--indigo-deep);font-size:18px;
+  }
+  .brand-name{font-family:'Oswald',sans-serif;font-size:19px;letter-spacing:0.06em;text-transform:uppercase;}
+  .brand-sub{font-family:'JetBrains Mono',monospace;font-size:10px;opacity:0.65;letter-spacing:0.08em;text-transform:uppercase;}
+  nav.links{display:flex;gap:26px;font-size:14px;font-weight:500;}
+  nav.links a{text-decoration:none;opacity:0.85;transition:opacity .15s;}
+  nav.links a:hover{opacity:1;}
+  .status-pill{
+    display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);padding:6px 12px;border-radius:100px;font-size:12px;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(63,167,150,.6);animation:pulse 2s infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(63,167,150,.55);}
+    70%{box-shadow:0 0 0 7px rgba(63,167,150,0);}
+    100%{box-shadow:0 0 0 0 rgba(63,167,150,0);}
+  }
+
+  /* Hero */
+  .hero{
+    background:var(--indigo);
+    color:var(--paper);
+    padding:64px 0 0 0;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);
+    letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;display:block;
+  }
+  .hero h1{font-size:52px;line-height:1.03;margin-bottom:20px;}
+  .hero h1 span{color:var(--amber);}
+  .hero p.lead{font-family:'Inter';font-size:16px;line-height:1.6;opacity:0.82;max-width:460px;margin-bottom:28px;}
+  .cta-row{display:flex;gap:14px;margin-bottom:42px;}
+  .btn{
+    padding:13px 24px;border-radius:4px;font-weight:600;font-size:14px;
+    text-decoration:none;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:8px;
+    font-family:'Inter';transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn-primary{background:var(--amber);color:var(--indigo-deep);}
+  .btn-primary:hover{box-shadow:0 6px 18px rgba(242,169,59,0.35);}
+  .btn-ghost{background:transparent;color:var(--paper);border:1px solid rgba(255,255,255,0.35);}
+  .btn-ghost:hover{background:rgba(255,255,255,0.08);}
+  .hero-stats{display:flex;gap:34px;border-top:1px solid rgba(255,255,255,0.15);padding-top:22px;}
+  .hero-stats div b{display:block;font-family:'Oswald';font-size:26px;color:var(--amber);}
+  .hero-stats div span{font-size:11px;opacity:0.65;text-transform:uppercase;letter-spacing:0.06em;font-family:'JetBrains Mono';}
+
+  .hero-map-card{
+    background:var(--paper);border-radius:10px;overflow:hidden;
+    box-shadow:0 30px 60px rgba(0,0,0,0.35);
+    transform:translateY(20px);
+  }
+  .map-card-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 16px;background:var(--indigo-deep);color:var(--paper);
+  }
+  .map-card-head span{font-family:'JetBrains Mono';font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.75;}
+  #map{height:340px;width:100%;}
+  .map-legend{display:flex;gap:16px;padding:10px 16px;background:var(--paper);font-size:11px;font-family:'JetBrains Mono';color:var(--ink);border-top:1px solid var(--line);}
+  .map-legend span{display:flex;align-items:center;gap:6px;}
+  .legend-dot{width:8px;height:8px;border-radius:50%;}
+
+  section{padding:76px 0;}
+
+  /* Route line — signature element */
+  .routeline-section{background:var(--paper);}
+  .section-head{margin-bottom:40px;max-width:600px;}
+  .section-head .eyebrow{color:var(--coral);}
+  .section-head h2{font-size:32px;color:var(--indigo-deep);margin-bottom:10px;}
+  .section-head p{color:#4A5568;font-size:15px;line-height:1.6;}
+
+  .route-tabs{display:flex;gap:8px;margin-bottom:34px;flex-wrap:wrap;}
+  .route-tab{
+    padding:9px 16px;border-radius:100px;border:1px solid var(--line);background:#fff;
+    font-family:'JetBrains Mono';font-size:12px;cursor:pointer;font-weight:500;
+  }
+  .route-tab.active{background:var(--indigo);color:#fff;border-color:var(--indigo);}
+
+  .line-diagram{
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:36px 28px 28px;
+    position:relative;
+  }
+  .line-track{
+    position:relative;height:6px;background:var(--paper-dim);border-radius:3px;margin:0 10px 8px;
+  }
+  .line-fill{
+    position:absolute;top:0;left:0;height:100%;background:var(--coral);border-radius:3px;
+    transition:width 1s linear;
+  }
+  .line-stops{display:flex;justify-content:space-between;margin:0 2px;position:relative;}
+  .stop{
+    display:flex;flex-direction:column;align-items:center;width:90px;text-align:center;position:relative;
+  }
+  .stop-dot{
+    width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--indigo);
+    margin-top:-13px;z-index:2;transition:border-color .3s, background .3s;
+  }
+  .stop-dot.passed{background:var(--coral);border-color:var(--coral);}
+  .stop-dot.current{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 6px rgba(242,169,59,0.25);}
+  .stop-name{font-size:12px;font-weight:600;margin-top:8px;}
+  .stop-time{font-family:'JetBrains Mono';font-size:10.5px;color:#6B7280;margin-top:2px;}
+  .bus-live-badge{
+    position:absolute;top:-34px;transform:translateX(-50%);
+    background:var(--indigo-deep);color:#fff;font-family:'JetBrains Mono';font-size:10px;
+    padding:4px 8px;border-radius:5px;white-space:nowrap;transition:left 1s linear;
+  }
+  .bus-live-badge::after{
+    content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+    border:4px solid transparent;border-top-color:var(--indigo-deep);
+  }
+  .line-meta{display:flex;justify-content:space-between;margin-top:26px;flex-wrap:wrap;gap:14px;}
+  .meta-card{
+    background:var(--paper);border-radius:8px;padding:14px 18px;flex:1;min-width:150px;
+  }
+  .meta-card span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#6B7280;font-family:'JetBrains Mono';margin-bottom:4px;}
+  .meta-card b{font-family:'Oswald';font-size:20px;color:var(--indigo-deep);}
+  .meta-card.on-time b{color:var(--green);}
+
+  /* Dashboards */
+  .dash-section{background:var(--indigo-deep);color:var(--paper);}
+  .dash-section .section-head p{color:rgba(247,245,240,0.65);}
+  .dash-section .section-head h2{color:#fff;}
+  .dash-tabs{display:flex;gap:10px;margin-bottom:28px;}
+  .dtab{
+    padding:10px 20px;border-radius:6px;background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-weight:600;font-size:13px;color:rgba(255,255,255,0.7);
+  }
+  .dtab.active{background:var(--amber);color:var(--indigo-deep);border-color:var(--amber);}
+  .dash-panel{display:none;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:28px;}
+  .dash-panel.active{display:grid;grid-template-columns:1fr 1fr;gap:28px;}
+  .form-group{margin-bottom:16px;}
+  .form-group label{display:block;font-size:12px;margin-bottom:6px;color:rgba(255,255,255,0.6);font-family:'JetBrains Mono';text-transform:uppercase;letter-spacing:0.05em;}
+  .form-group select, .form-group input{
+    width:100%;padding:11px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);
+    background:rgba(255,255,255,0.06);color:#fff;font-family:'Inter';font-size:14px;
+  }
+  .form-group select option{color:#111;}
+  .panel-result{
+    background:rgba(255,255,255,0.05);border-radius:8px;padding:18px;font-size:14px;line-height:1.7;
+  }
+  .panel-result b{color:var(--amber);}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.05);padding:14px 16px;border-radius:8px;margin-bottom:14px;}
+  .switch{position:relative;width:44px;height:24px;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:rgba(255,255,255,0.2);border-radius:100px;cursor:pointer;transition:.2s;}
+  .slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+  input:checked + .slider{background:var(--green);}
+  input:checked + .slider::before{transform:translateX(20px);}
+
+  /* Schedule table */
+  .sched-section{background:var(--paper);}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+  th,td{padding:14px 18px;text-align:left;font-size:13.5px;}
+  th{background:var(--indigo);color:#fff;font-family:'JetBrains Mono';font-size:11px;text-transform:uppercase;letter-spacing:0.05em;font-weight:500;}
+  tbody tr{border-top:1px solid var(--line);}
+  tbody tr:hover{background:var(--paper-dim);}
+  .badge{padding:4px 10px;border-radius:100px;font-family:'JetBrains Mono';font-size:11px;font-weight:600;}
+  .badge.on-time{background:rgba(63,167,150,0.15);color:var(--green);}
+  .badge.delayed{background:rgba(232,84,111,0.15);color:var(--coral);}
+
+  /* Features */
+  .features{background:var(--paper);}
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .feat-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px;}
+  .feat-num{font-family:'JetBrains Mono';font-size:11px;color:var(--coral);letter-spacing:0.08em;}
+  .feat-card h3{font-size:18px;margin:10px 0 8px;color:var(--indigo-deep);}
+  .feat-card p{font-size:13.5px;color:#4A5568;line-height:1.6;margin:0;}
+
+  footer{background:var(--indigo-deep);color:rgba(247,245,240,0.55);padding:34px 0;font-size:13px;}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+  footer b{color:var(--amber);}
+
+  @media(max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;}
+    .hero h1{font-size:38px;}
+    .feat-grid{grid-template-columns:1fr;}
+    .dash-panel.active{grid-template-columns:1fr;}
+    nav.links{display:none;}
+    .line-stops{overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <div class="brand-name">TransitLine</div>
+        <div class="brand-sub">KCE · Smart Bus Tracking</div>
+      </div>
+    </div>
+    <nav class="links">
+      <a href="#tracking">Live Tracking</a>
+      <a href="#schedule">Schedule</a>
+      <a href="#dashboards">Dashboards</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="status-pill"><span class="dot"></span> 3 buses live</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Innovation Lab · Zeroth Review Prototype</span>
+      <h1>Know exactly<br>where your <span>bus</span><br>is, right now.</h1>
+      <p class="lead">TransitLine gives students, drivers and the transport office one live view of every college bus — real-time position, honest ETAs, and route status, no more guessing at the gate.</p>
+      <div class="cta-row">
+        <a href="#dashboards" class="btn btn-primary">Open Live Dashboard →</a>
+        <a href="#tracking" class="btn btn-ghost">See it in action</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>12</b><span>Routes covered</span></div>
+        <div><b>3,400+</b><span>Daily riders</span></div>
+        <div><b>&lt;30s</b><span>Location refresh</span></div>
+      </div>
+    </div>
+    <div class="hero-map-card">
+      <div class="map-card-head">
+        <span>Live Campus Map</span>
+        <span class="mono" id="clock">--:--:--</span>
+      </div>
+      <div id="map"></div>
+      <div class="map-legend">
+        <span><span class="legend-dot" style="background:#F2A93B"></span> Route 1 · Town Bus</span>
+        <span><span class="legend-dot" style="background:#E8546F"></span> Route 2 · Kumbakonam</span>
+        <span><span class="legend-dot" style="background:#3FA796"></span> Route 3 · Pattukkottai</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="routeline-section" id="tracking">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow display">Route Line</span>
+      <h2>Follow the bus, stop by stop</h2>
+      <p>A live line diagram of each route — the amber marker is the bus's current position, updated the same way a metro board tracks a train between stations.</p>
+    </div>
+
+    <div class="route-tabs" id="routeTabs"></div>
+
+    <div class="line-diagram">
+      <div style="position:relative;">
+        <div class="bus-live-badge" id="busBadge">🚌 --</div>
+        <div class="line-track"><div class="line-fill" id="lineFill"></div></div>
+        <div class="line-stops" id="lineStops"></div>
+      </div>
+      <div class="line-meta">
+        <div class="meta-card"><span>Current Speed</span><b id="metaSpeed">-- km/h</b></div>
+        <div class="meta-card"><span>Next Stop ETA</span><b id="metaEta">-- min</b></div>
+        <div class="meta-card on-time"><span>Status</span><b id="metaStatus">On Time</b></div>
+        <div class="meta-card"><span>Seats Available</span><b id="metaSeats">-- / 48</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dash-section" id="dashboards">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Role-based access</span>
+      <h2>One system, three dashboards</h2>
+      <p>Students track and get alerts. Drivers broadcast position with one tap. The transport office watches the whole fleet.</p>
+    </div>
+
+    <div class="dash-tabs">
+      <div class="dtab active" data-panel="student">🎓 Student</div>
+      <div class="dtab" data-panel="driver">🚍 Driver</div>
+      <div class="dtab" data-panel="admin">🏫 Transport Office</div>
+    </div>
+
+    <div class="dash-panel active" id="panel-student">
+      <div>
+        <div class="form-group">
+          <label>Select your route</label>
+          <select id="studentRoute">
+            <option>Route 1 — Town Bus</option>
+            <option>Route 2 — Kumbakonam</option>
+            <option>Route 3 — Pattukkottai</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your usual stop</label>
+          <select id="studentStop">
+            <option>Main Gate</option>
+            <option>Railway Junction</option>
+            <option>Big Bazaar Stop</option>
+            <option>Medical College Rd</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>Notify me 5 min before arrival</span>
+          <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+        </div>
+        <button class="btn btn-primary" onclick="studentTrack()">Track This Bus</button>
+      </div>
+      <div class="panel-result" id="studentResult">
+        Select a route and stop, then tap <b>Track This Bus</b> to see its live ETA to you.
+      </div>
+    </div>
+
+    <div class="dash-panel" id="panel-driver">
+      <div>
+        <div class="form-group">
+          <label>Bus / Route</label>
+          <select id="driverRoute">
+            <option>Route 1 — Town Bus (TN-49 A 1234)</option>
+            <option>Route 2 — Kumbakonam (TN-49 B 5678)</option>
+            <option>Route 3 — Pattukkottai (TN-49 C 9012)</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>Share live location</span>
+          <label class="switch"><input type="checkbox" id="driverShare" checked onchange="toggleDriverShare()"><span class="slider"></span></label>
+        </div>
+        <div class="form-group">
+          <label>Trip status</label>
+          <select id="driverStatus">
+            <option>On schedule</option>
+            <option>Running 5–10 min late</option>
+            <option>Breakdown / assistance needed</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="driverUpdate()">Broadcast Update</button>
+      </div>
+      <div class="panel-result" id="driverResult">
+        Your GPS position streams to the map automatically while sharing is on. Use the status field only to flag delays or issues to the transport office.
+      </div>
+    </div>
+
+    <div class="dash-panel" id="panel-admin">
+      <div>
+        <div class="panel-result" style="margin-bottom:14px;">
+          <b>Fleet snapshot</b><br>3 of 3 buses active · 0 alerts · Avg delay 2 min
+        </div>
+        <div class="form-group">
+          <label>Filter by route</label>
+          <select>
+            <option>All routes</option>
+            <option>Route 1 — Town Bus</option>
+            <option>Route 2 — Kumbakonam</option>
+            <option>Route 3 — Pattukkottai</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="adminRefresh()">Refresh Fleet Data</button>
+      </div>
+      <div class="panel-result" id="adminResult">
+        The transport office view lists every bus's live GPS position, driver-reported status, and historical route logs for audits.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sched-section" id="schedule">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Today's timetable</span>
+      <h2>Departure schedule</h2>
+      <p>Static timings shown alongside each bus's live, GPS-derived status — not just a printed PDF stuck at the gate.</p>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Route</th><th>Departure</th><th>Driver</th><th>Vehicle No.</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Route 1 — Town Bus</td><td class="mono">7:45 AM</td><td>R. Selvam</td><td class="mono">TN-49 A 1234</td><td><span class="badge on-time">On Time</span></td></tr>
+        <tr><td>Route 2 — Kumbakonam</td><td class="mono">7:30 AM</td><td>M. Karthik</td><td class="mono">TN-49 B 5678</td><td><span class="badge delayed">Delayed 6m</span></td></tr>
+        <tr><td>Route 3 — Pattukkottai</td><td class="mono">7:50 AM</td><td>S. Anbu</td><td class="mono">TN-49 C 9012</td><td><span class="badge on-time">On Time</span></td></tr>
+        <tr><td>Route 1 — Return</td><td class="mono">4:15 PM</td><td>R. Selvam</td><td class="mono">TN-49 A 1234</td><td><span class="badge on-time">On Time</span></td></tr>
+        <tr><td>Route 2 — Return</td><td class="mono">4:20 PM</td><td>M. Karthik</td><td class="mono">TN-49 B 5678</td><td><span class="badge on-time">On Time</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="features" id="about">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Why it's needed</span>
+      <h2>Built for a real problem on campus</h2>
+      <p>Students currently wait at stops with no idea if a bus is 2 minutes or 20 minutes away. This prototype solves that with GPS-based live tracking.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card"><div class="feat-num">01 · PROBLEM</div><h3>No visibility today</h3><p>Bus arrival is guesswork — students leave hostels early "just in case," and miss buses that run ahead of schedule.</p></div>
+      <div class="feat-card"><div class="feat-num">02 · APPROACH</div><h3>Driver-side GPS broadcast</h3><p>A simple driver app shares live location every few seconds; no extra hardware needed beyond the driver's phone.</p></div>
+      <div class="feat-card"><div class="feat-num">03 · IMPACT</div><h3>Fewer missed buses</h3><p>Real ETAs per stop mean students time their walk to the stop accurately, and the transport office can spot delays early.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><b>TransitLine</b> — Smart College Bus Tracking System</div>
+    <div>Innovation Lab · Dept. of Computer Science and Engineering · Zeroth Review Prototype</div>
+  </div>
+</footer>
+
+<script>
+// ---------- Clock ----------
+function tickClock(){
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(tickClock,1000); tickClock();
+
+// ---------- Map ----------
+const campus = [10.7870, 79.1378]; // Thanjavur, TN reference point
+const map = L.map('map',{zoomControl:false,attributionControl:false}).setView(campus, 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+const routeColors = {1:'#F2A93B', 2:'#E8546F', 3:'#3FA796'};
+
+// Rough simulated road paths (lat,lng) fanning out from campus in different directions
+const paths = {
+  1: [[10.7870,79.1378],[10.7920,79.1300],[10.7990,79.1230],[10.8050,79.1150],[10.8110,79.1080]],
+  2: [[10.7870,79.1378],[10.7800,79.1450],[10.7720,79.1520],[10.7630,79.1590],[10.7540,79.1650]],
+  3: [[10.7870,79.1378],[10.7950,79.1460],[10.8020,79.1550],[10.8090,79.1640],[10.8150,79.1720]]
+};
+
+const stopNames = {
+  1:['Main Gate','Railway Junction','Big Bazaar Stop','Medical College Rd','Town Bus Stand'],
+  2:['Main Gate','Vallam Junction','Ammapettai','Thirupanandal','Kumbakonam Stand'],
+  3:['Main Gate','Vadakkur','Orathanadu','Peravurani','Pattukkottai Stand']
+};
+
+const buses = {};
+Object.keys(paths).forEach(id=>{
+  const path = paths[id];
+  const icon = L.divIcon({className:'',html:`<div style="width:16px;height:16px;border-radius:50%;background:${routeColors[id]};border:2px solid white;box-shadow:0 0 0 3px ${routeColors[id]}44"></div>`, iconSize:[16,16]});
+  const marker = L.marker(path[0], {icon}).addTo(map);
+  L.polyline(path, {color: routeColors[id], weight:3, opacity:0.5}).addTo(map);
+  buses[id] = {path, marker, progress: Math.random()*0.6, speed: 0.0018 + Math.random()*0.001};
+});
+
+function lerp(a,b,t){ return a + (b-a)*t; }
+
+function positionAlongPath(path, progress){
+  const segCount = path.length - 1;
+  const scaled = progress * segCount;
+  const segIdx = Math.min(Math.floor(scaled), segCount-1);
+  const t = scaled - segIdx;
+  const a = path[segIdx], b = path[segIdx+1];
+  return [lerp(a[0],b[0],t), lerp(a[1],b[1],t)];
+}
+
+function animateBuses(){
+  Object.keys(buses).forEach(id=>{
+    const bus = buses[id];
+    bus.progress += bus.speed;
+    if(bus.progress > 1) bus.progress = 0;
+    const pos = positionAlongPath(bus.path, bus.progress);
+    bus.marker.setLatLng(pos);
+  });
+  updateRouteLine();
+  requestAnimationFrame(loopSlow);
+}
+let lastTime = 0;
+function loopSlow(ts){
+  if(ts - lastTime > 60){ lastTime = ts; animateBuses(); }
+  else { requestAnimationFrame(loopSlow); }
+}
+requestAnimationFrame(loopSlow);
+
+// ---------- Route line diagram (signature element) ----------
+const routeTabs = document.getElementById('routeTabs');
+let activeRoute = 1;
+[1,2,3].forEach(id=>{
+  const tab = document.createElement('div');
+  tab.className = 'route-tab' + (id===1?' active':'');
+  tab.textContent = 'Route ' + id;
+  tab.style.borderColor = routeColors[id];
+  tab.onclick = ()=>{
+    activeRoute = id;
+    document.querySelectorAll('.route-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    tab.style.background = routeColors[id];
+    tab.style.color = '#fff';
+    renderStops();
+  };
+  routeTabs.appendChild(tab);
+});
+
+function renderStops(){
+  const stopsEl = document.getElementById('lineStops');
+  stopsEl.innerHTML = '';
+  stopNames[activeRoute].forEach((name,i)=>{
+    const div = document.createElement('div');
+    div.className = 'stop';
+    div.innerHTML = `<div class="stop-dot" data-idx="${i}"></div><div class="stop-name">${name}</div><div class="stop-time mono">${7*60+45+i*8|0}`.replace(/(\d+)$/,'')+`</div>`;
+    stopsEl.appendChild(div);
+  });
+  // fix time labels properly
+  const times = stopNames[activeRoute].map((_,i)=>{
+    const total = 7*60+45+i*8;
+    const hh = Math.floor(total/60)%24, mm = total%60;
+    return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  });
+  document.querySelectorAll('.stop-time').forEach((el,i)=> el.textContent = times[i]);
+}
+renderStops();
+
+function updateRouteLine(){
+  const bus = buses[activeRoute];
+  const progress = bus.progress;
+  document.getElementById('lineFill').style.width = (progress*100)+'%';
+  const dots = document.querySelectorAll('.stop-dot');
+  const n = dots.length;
+  dots.forEach((d,i)=>{
+    const stopProgress = i/(n-1);
+    d.classList.remove('passed','current');
+    if(progress > stopProgress + 0.03) d.classList.add('passed');
+    else if(Math.abs(progress - stopProgress) <= 0.06) d.classList.add('current');
+  });
+  const badge = document.getElementById('busBadge');
+  const track = document.querySelector('.line-track');
+  const trackWidth = track.offsetWidth;
+  badge.style.left = (progress*trackWidth)+'px';
+  const nextStopIdx = Math.min(Math.ceil(progress*(n-1)), n-1);
+  const etaMin = Math.max(1, Math.round((nextStopIdx/(n-1) - progress) * 40));
+  badge.textContent = '🚌 ' + etaMin + ' min to next stop';
+
+  document.getElementById('metaSpeed').textContent = Math.round(28 + Math.sin(Date.now()/3000)*6) + ' km/h';
+  document.getElementById('metaEta').textContent = etaMin + ' min';
+  document.getElementById('metaSeats').textContent = (48 - (Math.floor(progress*30)+8)) + ' / 48';
+  const statusEl = document.getElementById('metaStatus');
+  if(activeRoute == 2){ statusEl.textContent = 'Delayed 6m'; statusEl.style.color = 'var(--coral)'; }
+  else { statusEl.textContent = 'On Time'; statusEl.style.color = 'var(--green)'; }
+}
+
+// ---------- Dashboard tabs ----------
+document.querySelectorAll('.dtab').forEach(tab=>{
+  tab.onclick = ()=>{
+    document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.dash-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.panel).classList.add('active');
+  };
+});
+
+function studentTrack(){
+  const route = document.getElementById('studentRoute').value;
+  const stop = document.getElementById('studentStop').value;
+  const eta = Math.floor(3 + Math.random()*12);
+  document.getElementById('studentResult').innerHTML =
+    `Tracking <b>${route}</b> toward <b>${stop}</b>.<br><br>Estimated arrival: <b>${eta} minutes</b><br>You'll get a notification 5 minutes before it reaches your stop.`;
+}
+
+function driverUpdate(){
+  const route = document.getElementById('driverRoute').value;
+  const status = document.getElementById('driverStatus').value;
+  document.getElementById('driverResult').innerHTML =
+    `Broadcast sent for <b>${route}</b>.<br><br>Status shared with students and transport office: <b>${status}</b>.`;
+}
+
+function toggleDriverShare(){
+  const checked = document.getElementById('driverShare').checked;
+  document.getElementById('driverResult').innerHTML = checked
+    ? 'Live location sharing is <b>ON</b>. Your position updates on the student map automatically.'
+    : 'Live location sharing is <b>OFF</b>. Students will only see your last known position.';
+}
+
+function adminRefresh(){
+  document.getElementById('adminResult').innerHTML =
+    `Fleet refreshed at <b>${new Date().toLocaleTimeString('en-IN',{hour12:false})}</b>.<br><br>3 of 3 buses active · Route 2 running 6 min behind schedule · All others on time.`;
+}
+</script>
+</body>
+</html>
